@@ -18,6 +18,7 @@ public class JwtUtil {
 
     public JwtUtil(@Value("${jwt.secret}") String secret,
                    @Value("${jwt.expiration}") long expiration) {
+
         byte[] keyBytes = HexFormat.of().parseHex(secret);
         this.secretKey = Keys.hmacShaKeyFor(keyBytes);
         this.expiration = expiration;
@@ -40,6 +41,10 @@ public class JwtUtil {
 
     public String extractRole(String token) {
         return extractClaims(token).get("role", String.class);
+    }
+
+    public String extractUserId(String token) {
+        return extractClaims(token).get("userId", String.class);
     }
 
     public boolean isTokenValid(String token) {

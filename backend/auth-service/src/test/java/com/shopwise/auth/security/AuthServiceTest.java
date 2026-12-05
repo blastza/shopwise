@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -41,6 +42,8 @@ public class AuthServiceTest {
     private RegisterRequest registerRequest;
     private LoginRequest loginRequest;
     private User existingUser;
+    private static final UUID USER_ID =
+            UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
     @BeforeEach
     void setUp() {
@@ -55,6 +58,7 @@ public class AuthServiceTest {
         loginRequest.setPassword("password123");
 
         existingUser = User.builder()
+                .id(USER_ID)
                 .email("lda@shopwise.com")
                 .passwordHash("hashed_password")
                 .firstName("Lda")
@@ -70,7 +74,7 @@ public class AuthServiceTest {
         when(userRepository.existsByEmail(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("hashed_password");
         when(userRepository.save(any(User.class))).thenReturn(existingUser);
-        when(jwtUtil.generateToken(anyString(), anyString())).thenReturn("mock.jwt.token");
+        when(jwtUtil.generateToken(anyString(), anyString(), anyString())).thenReturn("mock.jwt.token");
 
         // Act — call the method we're testing
         AuthResponse response = authService.register(registerRequest);
@@ -110,7 +114,7 @@ public class AuthServiceTest {
                 .thenReturn(Optional.of(existingUser));
         when(passwordEncoder.matches("password123", "hashed_password"))
                 .thenReturn(true);
-        when(jwtUtil.generateToken(anyString(), anyString()))
+        when(jwtUtil.generateToken(anyString(), anyString(), anyString()))
                 .thenReturn("mock.jwt.token");
 
         // Act

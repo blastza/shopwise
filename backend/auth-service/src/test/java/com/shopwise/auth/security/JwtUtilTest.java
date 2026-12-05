@@ -13,7 +13,12 @@ public class JwtUtilTest {
     private static final String SECRET =
             "REDACTED_JWT_SECRET";
 
-    private static final long EXPIRATION = 86400000L; // 24 hours
+    private static final long EXPIRATION = 86400000L;
+
+    private static final String EMAIL = "test@shopwise.com";
+    private static final String ROLE = "CUSTOMER";
+    private static final String USER_ID =
+            "550e8400-e29b-41d4-a716-446655440000";
 
     @BeforeEach
     void setUp() {
@@ -23,35 +28,45 @@ public class JwtUtilTest {
     @Test
     @DisplayName("Should generate a non-null token")
     void shouldGenerateToken() {
-        String token = jwtUtil.generateToken("test@shopwise.com", "CUSTOMER");
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
+
         assertThat(token).isNotNull().isNotEmpty();
     }
 
     @Test
     @DisplayName("Should extract correct email from token")
     void shouldExtractEmail() {
-        String email = "lda@shopwise.com";
-        String token = jwtUtil.generateToken(email, "CUSTOMER");
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
 
         String extracted = jwtUtil.extractEmail(token);
 
-        assertThat(extracted).isEqualTo(email);
+        assertThat(extracted).isEqualTo(EMAIL);
     }
 
     @Test
     @DisplayName("Should extract correct role from token")
     void shouldExtractRole() {
-        String token = jwtUtil.generateToken("admin@shopwise.com", "ADMIN");
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
 
         String role = jwtUtil.extractRole(token);
 
-        assertThat(role).isEqualTo("ADMIN");
+        assertThat(role).isEqualTo(ROLE);
+    }
+
+    @Test
+    @DisplayName("Should extract correct user ID from token")
+    void shouldExtractUserId() {
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
+
+        String extracted = jwtUtil.extractUserId(token);
+
+        assertThat(extracted).isEqualTo(USER_ID);
     }
 
     @Test
     @DisplayName("Should return true for a valid token")
     void shouldValidateValidToken() {
-        String token = jwtUtil.generateToken("test@shopwise.com", "CUSTOMER");
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
 
         boolean isValid = jwtUtil.isTokenValid(token);
 
@@ -61,7 +76,7 @@ public class JwtUtilTest {
     @Test
     @DisplayName("Should return false for a tampered token")
     void shouldRejectTamperedToken() {
-        String token = jwtUtil.generateToken("test@shopwise.com", "CUSTOMER");
+        String token = jwtUtil.generateToken(EMAIL, ROLE, USER_ID);
         String tampered = token + "tampered";
 
         boolean isValid = jwtUtil.isTokenValid(tampered);
@@ -72,12 +87,16 @@ public class JwtUtilTest {
     @Test
     @DisplayName("Should return false for an expired token")
     void shouldRejectExpiredToken() {
-        // Create JwtUtil with 1ms expiration — expires instantly
         JwtUtil shortLivedJwt = new JwtUtil(SECRET, 1L);
-        String token = shortLivedJwt.generateToken("test@shopwise.com", "CUSTOMER");
 
-        // Wait for it to expire
-        try { Thread.sleep(10); } catch (InterruptedException ignored) {}
+        String token = shortLivedJwt.generateToken(EMAIL, ROLE, USER_ID);
+
+        try {
+            Thread.sleep(20);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
 
         boolean isValid = shortLivedJwt.isTokenValid(token);
 
