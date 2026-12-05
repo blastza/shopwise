@@ -16,7 +16,7 @@ public class ProductClient {
     }
 
     public ProductResponse getProductById(UUID productId) {
-        String url = "http://localhost:8082//products/" + productId;
+        String url = "http://localhost:8082/products/" + productId;
 
         return restTemplate.getForObject(url, ProductResponse.class);
     }

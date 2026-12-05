@@ -2,6 +2,7 @@
 package com.shopwise.order.model;
 
 import jakarta.persistence.*;
+import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -10,6 +11,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "order_items", schema = "orders")
 @Data
+@Builder
 public class OrderItem {
 
     @Id
@@ -24,7 +26,7 @@ public class OrderItem {
     private UUID productId;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity;
+    private Integer quantity;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
