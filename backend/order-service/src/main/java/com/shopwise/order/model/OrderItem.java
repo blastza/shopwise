@@ -2,8 +2,10 @@
 package com.shopwise.order.model;
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -12,6 +14,7 @@ import java.util.UUID;
 @Table(name = "order_items", schema = "orders")
 @Data
 @Builder
+@NoArgsConstructor @AllArgsConstructor
 public class OrderItem {
 
     @Id
