@@ -2,6 +2,8 @@ package com.shopwise.order.service;
 
 import com.shopwise.order.client.ProductClient;
 import com.shopwise.order.dto.*;
+import com.shopwise.order.event.OrderConfirmedEvent;
+import com.shopwise.order.event.OrderEventPublisher;
 import com.shopwise.order.model.Order;
 import com.shopwise.order.model.OrderItem;
 import com.shopwise.order.model.OrderStatus;
@@ -23,6 +25,7 @@ import java.util.UUID;
 public class OrderService {
     private final ProductClient productClient;
     private final OrderRepository orderRepository;
+    private final OrderEventPublisher orderEventPublisher;
 
     @Transactional
     public OrderResponse orderPlacement(OrderRequest orderRequest){
@@ -59,7 +62,7 @@ public class OrderService {
             OrderItem item = OrderItem.builder()
                     .productId(productResponse.getId())
                     .productName(productResponse.getName())
-                    .quantity(productResponse.getStockQuantity())
+                    .quantity(orderItem.getQuantity())
                     .unitPrice(productResponse.getPrice())
                     .build();
 
@@ -80,6 +83,15 @@ public class OrderService {
         }
 
         Order savedOrder = orderRepository.save(order);
+
+        // TEMPORARY: remove once the Paystack webhook publishes this
+        orderEventPublisher.orderConfirmed(new OrderConfirmedEvent(
+                savedOrder.getId(),
+                savedOrder.getUserId(),
+                savedOrder.getItems().stream()
+                        .map(i -> new OrderConfirmedEvent.Item(i.getProductId(), i.getQuantity()))
+                        .toList()));
+
         return mapToOrderResponse(savedOrder);
     }
 
@@ -89,7 +101,7 @@ public class OrderService {
         response.setId(order.getId());
         response.setUserId(order.getUserId());
         response.setStatus(order.getStatus());
-        response.setTotalAmmount(order.getTotalAmount());
+        response.setTotalAmount(order.getTotalAmount());
         response.setShippingAddress(order.getShippingAddress());
         response.setCreatedAt(order.getCreatedAt());
 
