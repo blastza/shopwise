@@ -1,8 +1,8 @@
 # ShopWise
 
-[![Build & Deploy ShopWise](https://github.com)](https://github.com)
+[![Build & Deploy ShopWise]
 
-**Live Demo:** http://<YOUR_EC2_IP>
+**Live Demo:** http://34.244.196.60/
 
 ## Overview
 
