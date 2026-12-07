@@ -31,20 +31,20 @@ public class AuthService {
                 .role(User.Role.CUSTOMER)
                 .build();
 
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
 
         String token = jwtUtil.generateToken(
-                user.getEmail(),
-                user.getRole().name(),
-                user.getId().toString()
+                savedUser.getEmail(),
+                savedUser.getRole().name(),
+                savedUser.getId().toString()
         );
 
         return AuthResponse.builder()
                 .token(token)
-                .email(user.getEmail())
-                .role(user.getRole().name())
-                .firstName(user.getFirstName())
-                .lastName(user.getLastName())
+                .email(savedUser.getEmail())
+                .role(savedUser.getRole().name())
+                .firstName(savedUser.getFirstName())
+                .lastName(savedUser.getLastName())
                 .build();
     }
 
