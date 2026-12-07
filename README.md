@@ -1,52 +1,104 @@
 # ShopWise
 
+[![Build & Deploy ShopWise](https://github.com)](https://github.com)
+
+**Live Demo:** http://<YOUR_EC2_IP>
+
 ## Overview
 
-ShopWise is a full-stack e-commerce application designed to demonstrate the development of a modern web-based shopping platform.
+ShopWise is a cloud-native, full-stack e-commerce platform built with a microservices-oriented backend architecture (`auth-service`, `product-service`, and `order-service`) and a React storefront. It features stateless JWT authentication, PostgreSQL with schema-per-service isolation, Redis caching, RabbitMQ event-driven inventory management, and Paystack checkout (`ZAR`) with webhook verification—deployed automatically to **AWS EC2** via **GitHub Actions**.
 
-The application uses a microservices-oriented backend architecture, with separate services responsible for authentication and product management. It uses JWT-based authentication, PostgreSQL for persistent data storage, and Redis for caching.
+## Architecture
 
-The frontend is built with React and communicates with the backend services through REST APIs.
+```text
+                        ┌─────────────────────────┐
+                        │   Client (Browser)      │
+                        └────────────┬────────────┘
+                                     │ HTTP / REST
+                        ┌────────────▼────────────┐
+                        │   Nginx Reverse Proxy   │
+                        │   + React SPA (Vite)    │
+                        └─┬──────────┬──────────┬─┘
+                          │          │          │
+            /api/auth     │          │          │  /api/orders & /api/payments
+       ┌──────────────────▼┐   ┌─────▼────────┐ └─►┌──────────────────────────┐
+       │   Auth Service    │   │   Product    │    │      Order Service       │
+       │   (Spring Boot)   │   │   Service    │◄───┤      (Spring Boot)       │
+       └─────────┬─────────┘   └─┬─────┬──────┘    └─┬──────────┬─────────────┘
+                 │               │     │             │          │
+                 │               │     │             │          ▼
+                 │               │     │             │   ┌────────────────┐
+                 │               │     │             │   │  Paystack API  │
+                 │               │     │             │   │ (ZAR + Webhook)│
+                 │               │     │             │   └────────────────┘
+                 │               │     ▼             │
+                 │               │  ┌──────┐         │   ┌────────────────┐
+                 │               │  │Redis │         └──►│    RabbitMQ    │
+                 │               │  │Cache │             │ (Order Events) │
+                 │               │  └──────┘             └───────┬────────┘
+                 │               │                               │
+                 │               │◄──────────────────────────────┘
+                 │               │      Idempotent Stock Deduction
+                 ▼               ▼
+       ┌──────────────────────────────────────────────────────────────────┐
+       │               PostgreSQL 16 (Isolated Service Schemas)           │
+       └──────────────────────────────────────────────────────────────────┘
+```
 
 ## Features
 
-- User registration and login
-- JWT-based authentication
-- Product browsing and product detail pages
-- Product search and category-based browsing
-- RESTful API development
-- PostgreSQL database integration
-- Redis caching
-- Docker containerization
-- Multi-service orchestration using Docker Compose
-
+- User registration and login with stateless JWT authentication
+- Product browsing, search, category filtering, and product detail pages
+- Shopping cart and checkout flow integrated with **Paystack** (`ZAR`)
+- Payment-gated order confirmation via **HMAC-SHA512** webhook and callback verification
+- Asynchronous, idempotent stock deduction over **RabbitMQ**
+- Read-through product catalog caching with **Redis**
+- Automated CI/CD testing (JUnit + Testcontainers) and deployment to **AWS EC2**
 
 ## Tech Stack
 
 ### Backend
-- Java
-- Spring Boot
-- Spring Security
-- JWT
-- Spring Data JPA / Hibernate
-- PostgreSQL
-- Redis
-- REST APIs
+- Java 17 & Spring Boot 3
+- Spring Security & JWT
+- Spring Data JPA / Hibernate & Flyway
+- PostgreSQL 16
+- Redis 7
+- RabbitMQ
+- Paystack REST API & Webhooks
 
 ### Frontend
-- React
-- Vite
-- JavaScript
+- React & Vite
+- JavaScript / TypeScript
 - Tailwind CSS
+- Nginx (Reverse Proxy & SPA Hosting)
 
-### Infrastructure
-- Docker
-- Docker Compose
-- AWS EC2
-- GitHub Actions
+### Infrastructure & DevOps
+- Docker & Docker Compose
+- GitHub Actions (CI/CD)
+- AWS EC2 (Linux)
 
 ## Project Structure
-<img width="750" height="476" alt="Screenshot_2026-11-17_18-07-24" src="https://github.com/user-attachments/assets/820651ab-572c-4480-9e2f-c5c244243004" />
+
+```text
+shopwise/
+├── .github/workflows/
+│   └── deploy.yml
+├── backend/
+│   ├── auth-service/
+│   ├── product-service/
+│   └── order-service/
+├── frontend/
+│   ├── src/
+│   ├── Dockerfile
+│   └── nginx.conf
+├── infrastructure/
+│   └── db/
+│       └── init.sql
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.example
+└── README.md
+```
 
 ## Running ShopWise Locally
 
@@ -79,7 +131,7 @@ Generate a secure JWT secret:
 openssl rand -hex 32
 ```
 
-Open the `.env` file and replace the placeholder values with your database credentials and generated JWT secret.
+Open the `.env` file and replace the placeholder values with your database credentials, generated JWT secret, RabbitMQ credentials, and Paystack test secret key.
 
 ### 3. Build and Start the Application
 
@@ -96,8 +148,10 @@ Docker Compose will build and start the following services:
 | Frontend | http://localhost:8080 |
 | Auth Service | http://localhost:8081 |
 | Product Service | http://localhost:8082 |
+| Order Service | http://localhost:8083 |
 | PostgreSQL | localhost:5433 |
 | Redis | localhost:6380 |
+| RabbitMQ Management | http://localhost:15672 |
 
 ### 4. Verify the Services
 
@@ -118,7 +172,7 @@ docker compose logs -f
 To view logs for a specific service:
 
 ```bash
-docker compose logs -f auth-service
+docker compose logs -f order-service
 ```
 
 ### 6. Stop the Application
@@ -132,7 +186,7 @@ docker compose down
 Docker volumes are retained, so persistent database and Redis data remain available when the application is started again.
 
 ### Accessing the Application
-Once all service are running, open the frontend:
+Once all services are running, open the frontend:
 ```bash
 http://localhost:8080
 ```
@@ -141,9 +195,8 @@ http://localhost:8080
 
 ShopWise uses Swagger UI (OpenAPI) to provide interactive API documentation for its backend microservices.
 
-The documentation allows developers to explore available endpoints, view request and response structures, and test API operations.
-
 ### Swagger UI
 
 - **Auth Service:** http://localhost:8081/swagger-ui/index.html
 - **Product Service:** http://localhost:8082/swagger-ui/index.html
+- **Order Service:** http://localhost:8083/swagger-ui/index.html
