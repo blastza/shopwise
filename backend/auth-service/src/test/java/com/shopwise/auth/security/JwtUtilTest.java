@@ -11,7 +11,7 @@ public class JwtUtilTest {
     private JwtUtil jwtUtil;
 
     private static final String SECRET =
-            "REDACTED_JWT_SECRET";
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
     private static final long EXPIRATION = 86400000L;
 
