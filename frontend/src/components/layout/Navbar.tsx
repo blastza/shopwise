@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { Menu, Search, X } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
 
 const links = [
@@ -30,8 +30,25 @@ function getAuthenticatedUser() {
 function Navbar() {
   const { cartCount } = useCart()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '')
   const [mobileOpen, setMobileOpen] = useState(false)
   const user = getAuthenticatedUser()
+
+  useEffect(() => {
+    setSearchTerm(searchParams.get('q') || '')
+  }, [searchParams])
+
+  function handleSearchSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    const trimmed = searchTerm.trim()
+    setMobileOpen(false)
+    if (trimmed) {
+      navigate(`/products?q=${encodeURIComponent(trimmed)}&page=1`)
+    } else {
+      navigate('/products')
+    }
+  }
 
   function handleLogout() {
     localStorage.removeItem('token')
@@ -51,11 +68,24 @@ function Navbar() {
           ShopWise
         </Link>
 
-        <input
-          type="search"
-          placeholder="Search for product..."
-          className="hidden w-full max-w-md rounded-lg border border-slate-300 px-4 py-2 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 md:block"
-        />
+        <form onSubmit={handleSearchSubmit} className="hidden w-full max-w-md md:flex">
+          <div className="relative w-full">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search for product..."
+              className="w-full rounded-lg border border-slate-300 py-2 pl-4 pr-10 text-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            />
+            <button
+              type="submit"
+              aria-label="Search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600"
+            >
+              <Search size={18} />
+            </button>
+          </div>
+        </form>
 
         {/* Desktop navigation */}
         <div className="hidden items-center gap-6 md:flex">
@@ -131,6 +161,25 @@ function Navbar() {
       {/* Mobile dropdown menu */}
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+          <form onSubmit={handleSearchSubmit} className="mb-4">
+            <div className="relative w-full">
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search for product..."
+                className="w-full rounded-lg border border-slate-300 py-2 pl-4 pr-10 text-sm outline-none focus:border-blue-600"
+              />
+              <button
+                type="submit"
+                aria-label="Search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600"
+              >
+                <Search size={18} />
+              </button>
+            </div>
+          </form>
+
           <ul className="space-y-3">
             {links.map(({ to, label }) => (
               <li key={to}>
