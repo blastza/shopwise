@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import AuthLayout from '../../components/auth/AuthLayout'
 import BrandPanel from '../../components/auth/BrandPanel'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { registerUser } from '../../services/api'
 
 function Register() {
@@ -13,6 +13,8 @@ function Register() {
     const [loading, setLoading] = useState(false)
 
     const navigate = useNavigate()
+    const location = useLocation()
+    const from = location.state?.from || '/products'
 
     const handleSubmit = async (event) => {
         event.preventDefault()
@@ -28,13 +30,14 @@ function Register() {
                 password
             )
 
-            localStorage.setItem('token', data.token)
-            localStorage.setItem('user', JSON.stringify(data))
-
-            navigate('/login')
-
+            if (data?.token) {
+                localStorage.setItem('token', data.token)
+                localStorage.setItem('user', JSON.stringify(data))
+                navigate(from, { replace: true })
+            } else {
+                navigate('/login', { state: { from } })
+            }
         } catch (error) {
-            console.error('Registration failed:', error),
             setError(error.message)
         } finally {
             setLoading(false)
@@ -55,14 +58,13 @@ function Register() {
                         Join ShopWise and start shopping smarter.
                     </p>
 
-                    <form onSubmit={handleSubmit} className='mt-8 w-full space-y-5'>
-
+                    <form onSubmit={handleSubmit} className="mt-8 w-full space-y-5">
                         <div>
                             <label
-                                htmlFor="name"
+                                htmlFor="firstName"
                                 className="mb-2 block text-sm font-medium text-slate-700"
                             >
-                                first name
+                                First name
                             </label>
 
                             <input
@@ -75,12 +77,13 @@ function Register() {
                                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                             />
                         </div>
+
                         <div>
                             <label
-                                htmlFor="name"
+                                htmlFor="lastName"
                                 className="mb-2 block text-sm font-medium text-slate-700"
                             >
-                                last name
+                                Last name
                             </label>
 
                             <input
@@ -93,6 +96,7 @@ function Register() {
                                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                             />
                         </div>
+
                         <div>
                             <label
                                 htmlFor="email"
@@ -111,6 +115,7 @@ function Register() {
                                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                             />
                         </div>
+
                         <div>
                             <label
                                 htmlFor="password"
@@ -133,6 +138,13 @@ function Register() {
                                 Password must be at least 8 characters.
                             </p>
                         </div>
+
+                        {error && (
+                            <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
+                                {error}
+                            </p>
+                        )}
+
                         <button
                             type="submit"
                             disabled={loading}
@@ -140,10 +152,12 @@ function Register() {
                         >
                             {loading ? 'Creating account...' : 'Create account'}
                         </button>
+
                         <p className="text-center text-sm text-slate-500">
                             Already have an account?{' '}
                             <Link
                                 to="/login"
+                                state={{ from }}
                                 className="font-bold !text-blue-600 hover:!text-blue-700"
                             >
                                 Login
