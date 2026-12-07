@@ -44,7 +44,7 @@ jobs:
         working-directory: backend/${{ matrix.service }}
         env:
           DOCKER_API_VERSION: "1.44"
-        run: ./mvnw test
+        run: ./mvnw test -Dapi.version=1.44
 
       - name: Build JAR
         working-directory: backend/${{ matrix.service }}
