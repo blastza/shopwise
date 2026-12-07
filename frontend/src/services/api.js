@@ -43,6 +43,15 @@ export const placeOrder = (orderRequest) =>
     body: JSON.stringify(orderRequest),
   })
 
+export const initializePayment = (orderId, email) =>
+  authenticatedFetch(`/payments/initialize/${encodeURIComponent(orderId)}`, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+
+export const verifyPayment = (reference) =>
+  authenticatedFetch(`/payments/verify/${encodeURIComponent(reference)}`)
+
 export function authenticatedFetch(path, options = {}) {
   const token = localStorage.getItem('token')
   return request(path, {

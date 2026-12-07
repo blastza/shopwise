@@ -86,6 +86,9 @@ services:
   order-service:
     build:
       context: ./backend/order-service
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}?currentSchema=orders
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
@@ -95,6 +98,8 @@ services:
       SPRING_RABBITMQ_HOST: rabbitmq
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY}
+      PAYSTACK_CALLBACK_URL: ${PAYSTACK_CALLBACK_URL:-http://localhost:8080/payment/callback}
     ports:
       - "8083:8083"
     depends_on:

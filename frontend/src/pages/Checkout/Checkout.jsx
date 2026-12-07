@@ -1,15 +1,26 @@
 import { useState } from 'react'
-import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { formatPrice } from '../../utils/formatPrice'
-import { placeOrder } from '../../services/api'
+import { placeOrder, initializePayment } from '../../services/api'
+
+function getEmailFromToken() {
+  try {
+    const token = localStorage.getItem('token')
+    if (!token) return ''
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    return payload.email || payload.sub || ''
+  } catch {
+    return ''
+  }
+}
 
 function Checkout() {
   const { cartItems, cartTotal, clearCart } = useCart()
   const [shippingAddress, setShippingAddress] = useState('')
+  const [email, setEmail] = useState(() => getEmailFromToken())
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const navigate = useNavigate()
 
   if (!localStorage.getItem('token')) {
     return <Navigate to="/login" replace />
@@ -40,11 +51,12 @@ function Checkout() {
         })),
       })
 
+      const payment = await initializePayment(order.id, email)
+
       clearCart()
-      navigate('/order-confirmation', { state: { order } })
+      window.location.href = payment.authorizationUrl
     } catch (err) {
       setError(err.message)
-    } finally {
       setLoading(false)
     }
   }
@@ -55,6 +67,21 @@ function Checkout() {
 
       <div className="mt-8 grid gap-10 lg:grid-cols-3">
         <form onSubmit={handleSubmit} className="space-y-6 lg:col-span-2">
+          <div>
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-slate-700">
+              Receipt Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              className="w-full rounded-lg border border-slate-300 p-4 text-sm focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+
           <div>
             <label htmlFor="shippingAddress" className="mb-2 block text-sm font-medium text-slate-700">
               Shipping Address
@@ -79,7 +106,7 @@ function Checkout() {
             disabled={loading}
             className="w-full rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {loading ? 'Placing order...' : 'Place Order'}
+            {loading ? 'Redirecting to Paystack...' : 'Pay with Paystack'}
           </button>
         </form>
 
