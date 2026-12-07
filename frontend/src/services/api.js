@@ -37,6 +37,12 @@ export const getProducts = (page = 0, size = 10) =>
 export const getProductById = (productId) => 
   request(`/products/${encodeURIComponent(productId)}`)
 
+export const placeOrder = (orderRequest) =>
+  authenticatedFetch('/orders', {
+    method: 'POST',
+    body: JSON.stringify(orderRequest),
+  })
+
 export function authenticatedFetch(path, options = {}) {
   const token = localStorage.getItem('token')
   return request(path, {
