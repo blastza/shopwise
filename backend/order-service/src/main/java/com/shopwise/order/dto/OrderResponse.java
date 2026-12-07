@@ -13,7 +13,7 @@ public class OrderResponse {
     private UUID id;
     private UUID userId;
     private OrderStatus status;
-    private BigDecimal totalAmmount;
+    private BigDecimal totalAmount;
     private String shippingAddress;
     private List<OrderItemResponse> items;
     private OffsetDateTime createdAt;

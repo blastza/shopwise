@@ -16,7 +16,7 @@ public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping("/order-placement")
+    @PostMapping
     public ResponseEntity<OrderResponse> orderPlacement(@RequestBody OrderRequest orderRequest) {
         OrderResponse orderResponse = orderService.orderPlacement(orderRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(orderResponse);
