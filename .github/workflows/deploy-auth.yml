@@ -1,21 +1,24 @@
-name: Deploy Shopwise Microservices
+name: Build & Deploy ShopWise
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'backend/auth-service/**'
-      - 'backend/product-service/**'
+      - 'backend/**'
+      - 'frontend/**'
+      - 'infrastructure/**'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/**'
   pull_request:
     branches: [ main ]
     paths:
-      - 'backend/auth-service/**'
-      - 'backend/product-service/**'
+      - 'backend/**'
+      - 'frontend/**'
+  workflow_dispatch:
 
 jobs:
-  # This dynamic matrix handles both services concurrently
-  build-and-deploy:
-    name: Build & Deploy (${{ matrix.service }})
+  build-backend:
+    name: Build & Push (${{ matrix.service }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -23,19 +26,15 @@ jobs:
         include:
           - service: auth-service
             image_name: shopwise-auth
-            port: 8081
-            db_schema: auth
           - service: product-service
             image_name: shopwise-product
-            port: 8082
-            db_schema: product
+          - service: order-service
+            image_name: shopwise-order
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -45,7 +44,7 @@ jobs:
         working-directory: backend/${{ matrix.service }}
         run: ./mvnw test
 
-      - name: Build JAR File
+      - name: Build JAR
         working-directory: backend/${{ matrix.service }}
         run: ./mvnw clean package -DskipTests
 
@@ -56,59 +55,77 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Extract metadata for Docker
-        if: github.ref == 'refs/heads/main'
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image_name }}
-          tags: |
-            type=sha,prefix=,suffix=,format=short
-            type=raw,value=latest
-
-      # Crucial: Build the image with the target/ JAR we just created above
-      - name: Build and Push Docker image
+      - name: Build & Push Image
         if: github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v5
         with:
           context: backend/${{ matrix.service }}
           file: backend/${{ matrix.service }}/Dockerfile
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image_name }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image_name }}:${{ github.sha }}
 
-      - name: Deploy to EC2 via SSH
+  build-frontend:
+    name: Build & Push (frontend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install & Build
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - name: Log in to Docker Hub
         if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build & Push Image
+        if: github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v5
+        with:
+          context: frontend
+          file: frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/shopwise-frontend:latest
+            ${{ secrets.DOCKER_USERNAME }}/shopwise-frontend:${{ github.sha }}
+
+  deploy:
+    name: Deploy Stack to EC2
+    needs: [ build-backend, build-frontend ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy Compose & DB Init to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "docker-compose.prod.yml,infrastructure/db/init.sql"
+          target: "~/shopwise"
+
+      - name: Pull & Restart Services
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            echo "📦 Pulling latest image..."
-            docker pull ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image_name }}:latest
-            
-            echo "🛑 Stopping old container..."
-            docker stop ${{ matrix.image_name }} 2>/dev/null || true
-            docker rm ${{ matrix.image_name }} 2>/dev/null || true
-            
-            echo "▶️ Starting new container..."
-            docker run -d \
-              --name ${{ matrix.image_name }} \
-              --network host \
-              --restart unless-stopped \
-              -e SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/shopwise_db?currentSchema=${{ matrix.db_schema }}" \
-              -e SPRING_DATASOURCE_USERNAME="blastza" \
-              -e SPRING_DATASOURCE_PASSWORD="changeme" \
-              -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
-              -e JWT_EXPIRATION="86400000" \
-              -e SERVER_PORT="${{ matrix.port }}" \
-              ${{ secrets.DOCKER_USERNAME }}/${{ matrix.image_name }}:latest
-            
-            echo "🧹 Cleaning up old images..."
+            cd ~/shopwise
+            echo "${{ secrets.DOCKER_PASSWORD }}" | docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
             docker image prune -f
-            
-            echo "✅ Verifying deployment..."
-            sleep 10
-            docker ps | grep ${{ matrix.image_name }} && echo "🟢 ${{ matrix.service }} is running" || echo "🔴 ${{ matrix.service }} failed to start"
-
