@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -35,4 +36,8 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
             BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable);
 
     boolean existsBySku(String sku);
+
+    @Modifying
+    @Query("UPDATE Product p SET p.stockQuantity = p.stockQuantity - :qty " + "WHERE p.id = :id AND p.stockQuantity >= :qty")
+    int decrementStock(@Param("id") UUID id, @Param("qty") int qty);
 }

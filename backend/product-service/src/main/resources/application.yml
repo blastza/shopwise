@@ -5,6 +5,14 @@ spring:
   application:
     name: product-service
 
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+        default-requeue-rejected: false
+
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/shopwise_db?currentSchema=products}
     username: ${DATABASE_USERNAME:blastza}
@@ -29,7 +37,7 @@ spring:
       port: ${REDIS_PORT:6379}
 
 jwt:
-  secret: ${JWT_SECRET:REDACTED_JWT_SECRET}
+  secret: ${JWT_SECRET}
 
 management:
   endpoints:
