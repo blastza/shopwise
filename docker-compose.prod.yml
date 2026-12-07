@@ -88,6 +88,7 @@ services:
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY}
       PAYSTACK_CALLBACK_URL: ${PAYSTACK_CALLBACK_URL}
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "true"
     depends_on:
       rabbitmq:
         condition: service_healthy

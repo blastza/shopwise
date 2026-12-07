@@ -1,12 +1,17 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Package, ShoppingCart, Star } from 'lucide-react'
+import { Check, ShoppingCart, Star } from 'lucide-react'
 import { formatPrice } from '../../utils/formatPrice'
+import { useCart } from '../../context/CartContext'
 import ProductImage from './ProductImage'
 
 const LOW_STOCK_THRESHOLD = 5
 
 function ProductCard({ product, onAddToCart }) {
-    const {
+  const { addToCart } = useCart()
+  const [added, setAdded] = useState(false)
+
+  const {
     id,
     name,
     description,
@@ -18,17 +23,24 @@ function ProductCard({ product, onAddToCart }) {
     reviewCount,
   } = product
 
-
   const outOfStock = stockQuantity <= 0
   const lowStock = !outOfStock && stockQuantity <= LOW_STOCK_THRESHOLD
+
+  function handleAddToCart() {
+    if (onAddToCart) {
+      onAddToCart(product)
+    } else {
+      addToCart(product, 1)
+    }
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1200)
+  }
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md">
       {/* Image, with a fallback if missing or broken */}
       <Link to={`/products/${id}`} className="block">
-        <Link to={`/products/${id}`} className="block">
-          <ProductImage src={imageUrl} alt={name} />
-        </Link>
+        <ProductImage src={imageUrl} alt={name} />
       </Link>
 
       <div className="flex flex-1 flex-col p-4">
@@ -76,11 +88,22 @@ function ProductCard({ product, onAddToCart }) {
         <button
           type="button"
           disabled={outOfStock}
-          onClick={() => onAddToCart?.(product)}
-          className="mt-auto flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          onClick={handleAddToCart}
+          className={`mt-auto flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:bg-slate-300 ${
+            added ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'
+          }`}
         >
-          <ShoppingCart size={16} />
-          Add to cart
+          {added ? (
+            <>
+              <Check size={16} />
+              Added
+            </>
+          ) : (
+            <>
+              <ShoppingCart size={16} />
+              Add to cart
+            </>
+          )}
         </button>
       </div>
     </article>
