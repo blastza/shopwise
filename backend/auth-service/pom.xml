@@ -179,6 +179,11 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>0.8.13</version>
+				<configuration>
+					<excludes>
+						<exclude>com/shopwise/auth/AuthServiceApplication.class</exclude>
+					</excludes>
+				</configuration>
 
 				<executions>
 					<!-- Collect coverage data while tests run -->
