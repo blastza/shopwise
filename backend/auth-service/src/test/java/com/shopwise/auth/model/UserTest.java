@@ -7,6 +7,7 @@ import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,5 +66,20 @@ public class UserTest {
         Set<ConstraintViolation<User>> violations = validator.validate(blankPasswordUser);
         assertThat(violations).extracting(v -> v.getPropertyPath().toString())
                 .containsExactly("passwordHash");
+    }
+
+    @Test
+    void shouldSetAndUpdateTimestamps() throws InterruptedException {
+        User user = new User();
+
+        user.onCreate();
+        assertThat(user.getCreatedAt()).isNotNull();
+        assertThat(user.getUpdatedAt()).isNotNull();
+
+        LocalDateTime initialUpdatedAt = user.getUpdatedAt();
+        Thread.sleep(10);
+
+        user.onUpdate();
+        assertThat(user.getUpdatedAt()).isAfter(initialUpdatedAt);
     }
 }
