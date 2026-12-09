@@ -52,6 +52,16 @@ export const initializePayment = (orderId, email) =>
 export const verifyPayment = (reference) =>
   authenticatedFetch(`/payments/verify/${encodeURIComponent(reference)}`)
 
+export async function searchProducts(query, page = 0, size = 12) {
+  const response = await fetch(
+    `/api/products/search?q=${encodeURIComponent(query)}&page=${page}&size=${size}`
+  )
+  if (!response.ok) {
+    throw new Error('Failed to search products')
+  }
+  return response.json()
+}
+
 export function authenticatedFetch(path, options = {}) {
   const token = localStorage.getItem('token')
   return request(path, {
